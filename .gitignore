@@ -1,4 +1,9 @@
 data/
+inputs/
+inputs.bin
+work/
+scripts/
 submission.csv
+__pycache__/
 .ipynb_checkpoints/
 .DS_Store

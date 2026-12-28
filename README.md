@@ -1,30 +1,77 @@
 # Synthetic Row Detection and Attribution
 
-Given a table that mixes real and synthetic rows, the model answers two questions. Is this row synthetic, and which of nine hidden generators produced it? The final submission scores **0.973** on the public leaderboard of the Tabular Turing competition, the mean of detection AUC and attribution AUC over 38 tables.
+<img src="figures/workflow.png" width="100%" alt="Workflow from data construction through simulation, evidence and models to the submission">
 
-<img src="figures/performance.png" width="100%" alt="Attribution of labelled rows and AUC per labelled pair">
+Each of the 38 tables in the Dal Tabular Turing Test mixes real rows with rows from nine hidden generators. For every test row the model says whether it is synthetic and which generator made it. Only 40 of the 342 pairs of table and generator come with labelled rows, so the generators are identified, imitated on the real rows and learned from those imitations.
 
-## Method
+The final submission `sub_v27i` scores **0.987** on the public leaderboard.
 
-Only 40 of the 342 table and generator pairs have labelled rows, so the training classes are built by imitation.
+<img src="figures/generators.png" width="100%" alt="The nine generators and how each one makes a synthetic row">
 
-1. **Simulate.** Imitate all nine generators on random subsets of the real rows, matched in size to the hidden fitting set.
-2. **Describe.** Compare every row with held out real rows through value counts, column pairs, donor rows, neighbours, conditional surprise and curves between columns.
-3. **Learn.** Train ensemble networks and boosted trees per table on ten classes, real and G1 to G9. Labelled synthetic rows serve only for checks and tuning, never for training.
-4. **Compose.** Estimate which generators occur in each test table and turn the class evidence into the final scores.
+## Results
 
-<img src="figures/roc.png" width="100%" alt="ROC curves for detection and attribution">
+| Measure | Value |
+|---|---|
+| Public leaderboard score | 0.987 |
+| Score expected by the model itself | 0.985 |
+| Detection AUC on the 40 labelled pairs | 0.992 |
+| Attribution AUC on the 40 labelled pairs | 0.975 |
 
-<img src="figures/scores.png" width="100%" alt="Synthetic test rows in posterior space and detection scores">
+**Hidden arithmetic.** In two tables one column is a count and another the standard deviation of that many whole numbers. Real rows obey it, synthetic rows stay near chance.
 
-<img src="figures/composition.png" width="100%" alt="Estimated generator mix of the test tables">
+<img src="figures/arithmetic.png" width="70%" alt="Share of rows whose standard deviation is attainable from their count of whole numbers">
 
-## Usage
+**Labelled pairs.** Detection and attribution AUC for all 40 pairs that have labels.
 
-Place the competition files in `data`, install `requirements.txt` with Python 3.12 and run `tabular_turing.ipynb` from top to bottom. It writes `submission.csv` and all figures in about 7 minutes on a laptop.
+<img src="figures/labelled_pairs.png" width="100%" alt="Detection and attribution AUC for every labelled pair">
 
-## Scope
+**ROC per generator.** Labelled rows against the test rows of the same table.
 
-The notebook trains a compact version of the method on five tables, where it reaches an estimated 0.919 detection and 0.902 attribution AUC against 0.969 and 0.937 for the full ensemble. The submission and the figures come from the saved predictions of the full ensemble in `results`, which uses many more simulated fits, TabICL plausibility features and rows shared between related tables.
+<img src="figures/roc.png" width="90%" alt="ROC curves per generator">
 
-Generator names are inferred from the data. The size of the hidden fitting set is read from the rounding of the scaled columns, and the column split of G2 comes largely from a seed search confirmed on the data. The AUC values in the figures weight test rows by the model posterior, so they are estimates and likely optimistic.
+**Confusion and calibration.** Where labelled rows end up, and how well the model predicts its own AUC.
+
+<p>
+<img src="figures/confusion.png" width="49%" alt="Mean posterior of labelled rows by true generator">
+<img src="figures/calibration.png" width="49%" alt="Observed against expected AUC per labelled pair">
+</p>
+
+**Generator mix.** Estimated rows of each generator in each test table.
+
+<img src="figures/composition.png" width="100%" alt="Estimated rows per generator in each test table">
+
+**Remaining loss.** Half of it sits in tables 36, 23, 6 and 27.
+
+<img src="figures/loss_map.png" width="100%" alt="Expected loss per table and generator">
+
+## Reproduce
+
+Place the competition files in `data`, install `requirements.txt` with Python 3.12 and run `tabular_turing.ipynb` from top to bottom.
+
+| Depth | Needs | Time | Result |
+|---|---|---|---|
+| Saved scores | competition files | seconds | `submission.csv` identical to the submitted file, all figures |
+| Assembly | stored model outputs in `inputs` | two minutes | the submission rebuilt from every trained model, identical in every byte |
+| Pipeline in small | the same and `TT_LONG_WAY=1` | five minutes | one simulated fit, every feature group, a short training of every model family |
+
+The stored model outputs are 740 MB of predictions made from the competition files alone, published as the Kaggle data set [tt repro](https://www.kaggle.com/datasets/hrishikeshyadav/tt-repro). A full retraining takes a few thousand processor hours and was checked in samples of each stage.
+
+The synthetic rows the models were trained on are published as well, as the Hugging Face data set [tabular turing synthetic rows](https://huggingface.co/datasets/Hrishikesh332/tabular_turing_synthetic_rows). It holds 84 million rows in 3.1 GB of Parquet, made from the competition files alone. Nothing above needs it. It replaces the most expensive step of a full run, fitting the nine generators, and `pipeline/README.md` shows the two commands that restore it.
+
+## Repository
+
+| Path | Content |
+|---|---|
+| `tabular_turing.ipynb` | submission, rebuild, metrics and figures |
+| `src` | helper modules of the notebook |
+| `pipeline` | the full method in stage folders, from table facts and generators through features, training and corrections to assembly, with checks and job wrappers |
+| `results` | saved scores of the final submission and the tables behind the figures |
+| `figures` | the two diagrams and the plots written by the notebook |
+
+Every folder in `pipeline` has its own index of files, and `pipeline/README.md` is the manual with the command of each stage.
+
+## Notes
+
+Only the competition files are used, with no external data and no source data set. Test rows are used without labels, which the host allowed. The size of the hidden fitting set is read from the rounding of the scaled columns. The column split of the splice generator comes from a seed search confirmed on the data and never applied to rows, row order or labels. TabICL 2.2.1, released before the cutoff date, supplies plausibility features.
+
+AUC values on labelled pairs weight the test rows by the model posterior, so they are estimates.
