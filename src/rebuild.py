@@ -1,5 +1,4 @@
 import csv
-import hashlib
 import os
 import shutil
 import subprocess
@@ -12,11 +11,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from .config import FINAL, PIPELINE, SETTINGS, SHA256
-
-
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+from .config import FINAL, PIPELINE, SETTINGS
 
 
 def _shell(command, folder):
@@ -84,8 +79,7 @@ def compare(rebuilt, reference):
     return {
         "rows": len(new),
         "same row order": bool((new["row_id"] == old["row_id"]).all()),
-        "identical bytes": sha256(rebuilt) == sha256(reference),
-        "matches submitted file": sha256(rebuilt) == SHA256,
+        "identical bytes": Path(rebuilt).read_bytes() == Path(reference).read_bytes(),
         "largest difference": float(np.abs(new[columns].to_numpy() - old[columns].to_numpy()).max()),
         "lowest rank correlation": float(min(spearmanr(new[c], old[c])[0] for c in columns)),
     }

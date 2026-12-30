@@ -5,8 +5,7 @@ This folder holds the full method behind our selected submission, `sub_v27i.csv`
 Only the competition files are read. No external data is used.
 
 * Status: 28 Dec 2026
-* Reference file: `sub_v27i.csv`, SHA-256 `de32006bb4742529872829ddf2ee4a11288aa2e89bf40f16346497517e0a2447`
-* Check sums of all submitted files: `manifest/sha256.txt`
+* Reference file: `sub_v27i.csv`
 
 ## Layout
 

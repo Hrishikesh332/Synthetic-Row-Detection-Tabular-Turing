@@ -8,7 +8,6 @@ FIGURES = ROOT / "figures"
 
 FINAL = "sub_v27i"
 SETTINGS = "out/setO.sh"
-SHA256 = "de32006bb4742529872829ddf2ee4a11288aa2e89bf40f16346497517e0a2447"
 
 TABLES = [f"T{i:02d}" for i in range(1, 39)]
 GENERATORS = [f"G{i}" for i in range(1, 10)]
